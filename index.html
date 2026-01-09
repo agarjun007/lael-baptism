@@ -574,7 +574,7 @@
     Your browser does not support the audio element.
   </audio>
 
-  <button id="music-toggle" aria-pressed="false" title="Play background music" class="music-btn">Play Music</button>
+  <button id="music-toggle" aria-pressed="false" aria-label="Toggle background music" title="Toggle background music" class="music-btn"></button>
 
   <style>
     .music-btn {
@@ -582,18 +582,24 @@
       left: 12px;
       bottom: 12px;
       z-index: 9999;
-      background: rgba(0,0,0,0.6);
+      background: linear-gradient(135deg, rgba(0,0,0,0.7), rgba(0,0,0,0.55));
       color: #fff;
       border: none;
       padding: 8px 10px;
-      border-radius: 6px;
+      border-radius: 999px;
       cursor: pointer;
       font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+      transition: transform 160ms ease, background 180ms ease;
     }
-    .music-btn.playing {
-      background: rgba(255,255,255,0.9);
-      color: #000;
-    }
+    .music-btn:hover { transform: translateY(-2px) scale(1.02); }
+    .music-btn.playing { background: linear-gradient(135deg, #fff, #f2e8d8); color: #111; }
+    .music-btn svg { width: 18px; height: 18px; display: block; }
+    .music-btn .music-note { width: 16px; height: 16px; opacity: 0.95; }
+    .visually-hidden { position: absolute !important; height: 1px; width: 1px; overflow: hidden; clip: rect(1px, 1px, 1px, 1px); white-space: nowrap; }
   </style>
 
   <script>
@@ -601,10 +607,18 @@
       const audio = document.getElementById('bg-music');
       const btn = document.getElementById('music-toggle');
       audio.volume = 0.55;
+      const icons = {
+        musicNote: '<svg class="music-note" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"></path></svg>',
+        play: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5 3v18l15-9z"></path></svg>',
+        pause: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"></path></svg>'
+      };
+
       function updateButton(){
-        btn.textContent = audio.paused ? 'Play Music' : 'Pause Music';
+        const state = audio.paused ? 'play' : 'pause';
+        btn.innerHTML = icons.musicNote + icons[state] + '<span class="visually-hidden">' + (audio.paused ? 'Play background music' : 'Pause background music') + '</span>';
         btn.classList.toggle('playing', !audio.paused);
         btn.setAttribute('aria-pressed', String(!audio.paused));
+        btn.setAttribute('aria-label', audio.paused ? 'Play background music' : 'Pause background music');
       }
       btn.addEventListener('click', function(){
         if (audio.paused) {
