@@ -574,31 +574,74 @@
     Your browser does not support the audio element.
   </audio>
 
-  <button id="music-toggle" aria-pressed="false" aria-label="Toggle background music" title="Toggle background music" class="music-btn"></button>
+  <!-- Interactive floating speaker button -->
+  <div id="music-toggle" role="button" tabindex="0" aria-pressed="false" aria-label="Toggle background music" title="Toggle background music" class="floating-speaker"></div>
 
   <style>
-    .music-btn {
+    .floating-speaker {
       position: fixed;
-      left: 12px;
-      bottom: 12px;
+      top: 12px;
+      right: 12px;
       z-index: 9999;
-      background: linear-gradient(135deg, rgba(0,0,0,0.7), rgba(0,0,0,0.55));
-      color: #fff;
-      border: none;
-      padding: 8px 10px;
-      border-radius: 999px;
+      width: 50px;
+      height: 50px;
+      background: linear-gradient(135deg, rgba(0,0,0,0.8), rgba(0,0,0,0.6));
+      border-radius: 50%;
       cursor: pointer;
-      font-size: 14px;
-      display: inline-flex;
+      display: flex;
       align-items: center;
-      gap: 8px;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.18);
-      transition: transform 160ms ease, background 180ms ease;
+      justify-content: center;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.3);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      border: 2px solid rgba(255,255,255,0.2);
     }
-    .music-btn:hover { transform: translateY(-2px) scale(1.02); }
-    .music-btn.playing { background: linear-gradient(135deg, #fff, #f2e8d8); color: #111; }
-    .music-btn svg { width: 18px; height: 18px; display: block; }
-    .music-btn .music-note { width: 16px; height: 16px; opacity: 0.95; }
+    .floating-speaker:hover {
+      transform: scale(1.1);
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+    .floating-speaker:active {
+      transform: scale(0.95);
+    }
+    .floating-speaker.playing {
+      background: linear-gradient(135deg, #fff, #f0f0f0);
+      border-color: rgba(0,0,0,0.3);
+    }
+    .floating-speaker .speaker-icon {
+      width: 24px;
+      height: 24px;
+      fill: #fff;
+      transition: fill 0.2s ease;
+    }
+    .floating-speaker.playing .speaker-icon {
+      fill: #000;
+    }
+    .floating-speaker .sound-waves {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+    .floating-speaker.playing .sound-waves {
+      opacity: 1;
+    }
+    .sound-wave {
+      position: absolute;
+      width: 2px;
+      height: 20px;
+      background: #fff;
+      border-radius: 1px;
+      animation: wave 1.5s ease-in-out infinite;
+    }
+    .sound-wave:nth-child(1) { left: -8px; animation-delay: 0s; }
+    .sound-wave:nth-child(2) { left: -4px; animation-delay: 0.2s; height: 16px; }
+    .sound-wave:nth-child(3) { right: -4px; animation-delay: 0.4s; height: 12px; }
+    .sound-wave:nth-child(4) { right: -8px; animation-delay: 0.6s; height: 8px; }
+    @keyframes wave {
+      0%, 100% { transform: scaleY(0.5); opacity: 0.5; }
+      50% { transform: scaleY(1); opacity: 1; }
+    }
     .visually-hidden { position: absolute !important; height: 1px; width: 1px; overflow: hidden; clip: rect(1px, 1px, 1px, 1px); white-space: nowrap; }
   </style>
 
@@ -607,27 +650,31 @@
       const audio = document.getElementById('bg-music');
       const btn = document.getElementById('music-toggle');
       audio.volume = 0.55;
-      const icons = {
-        musicNote: '<svg class="music-note" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z"></path></svg>',
-        play: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M5 3v18l15-9z"></path></svg>',
-        pause: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M6 4h4v16H6zM14 4h4v16h-4z"></path></svg>'
-      };
+      const speakerIcon = '<svg class="speaker-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>';
+      const soundWaves = '<div class="sound-waves"><div class="sound-wave"></div><div class="sound-wave"></div><div class="sound-wave"></div><div class="sound-wave"></div></div>';
 
       function updateButton(){
-        const state = audio.paused ? 'play' : 'pause';
-        btn.innerHTML = icons.musicNote + icons[state] + '<span class="visually-hidden">' + (audio.paused ? 'Play background music' : 'Pause background music') + '</span>';
+        btn.innerHTML = speakerIcon + soundWaves + '<span class="visually-hidden">' + (audio.paused ? 'Play background music' : 'Pause background music') + '</span>';
         btn.classList.toggle('playing', !audio.paused);
         btn.setAttribute('aria-pressed', String(!audio.paused));
         btn.setAttribute('aria-label', audio.paused ? 'Play background music' : 'Pause background music');
       }
-      btn.addEventListener('click', function(){
+      btn.addEventListener('click', toggleMusic);
+      btn.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleMusic();
+        }
+      });
+
+      function toggleMusic() {
         if (audio.paused) {
           audio.play().then(updateButton).catch(() => { updateButton(); });
         } else {
           audio.pause();
           updateButton();
         }
-      });
+      }
 
       // Try to autoplay on load. If the browser blocks autoplay, the button remains available.
       audio.play().then(() => {
